@@ -1,0 +1,15 @@
+{
+  "id":"./",
+  "name":"FitPadi • Check my meal",
+  "short_name":"FitPadi",
+  "description":"Check a Nigerian meal using familiar portions.",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#f4f4ee",
+  "theme_color":"#153729",
+  "icons":[
+    {"src":"./fitpadi-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./fitpadi-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

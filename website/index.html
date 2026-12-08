@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta name="description" content="Estimate nutrients in a Nigerian meal using grams or familiar household portions.">
+  <title>Check my meal | FitPadi</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./fitpadi-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./install.mjs"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="masthead-name">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><strong>FitPadi</strong>
+      </div>
+      <nav aria-label="Page sections">
+        <a href="#calculator">Calculator</a>
+        <a href="#fitpadi-guide">FitPadi guide</a>
+        <a href="#food-glossary">Glossary</a>
+        <a href="#food-history">Food history</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="intro">
+        <p class="guide-brand">A QUICK FOOD CHECK</p>
+        <h1>Check my meal</h1>
+        <p>Pick what you ate and roughly how much. No kitchen scale needed.</p>
+        <div class="journey" aria-label="How it works"><span data-icon="bowl">Pick your food</span><span data-icon="portion">Guess your portion</span><span data-icon="chart">See what it adds up to</span></div>
+      </div>
+
+      <section class="card phone-app" id="phone-app" aria-label="FitPadi on your device" hidden>
+        <p id="offline-status" role="status"></p>
+        <button id="install-fitpadi" class="button example" type="button" hidden>Install FitPadi</button>
+        <details id="installation-help">
+          <summary>Add FitPadi to your home screen</summary>
+          <p><strong>iPhone:</strong> Open in Safari, tap Share, then Add to Home Screen.</p>
+          <p><strong>Android:</strong> Open in Chrome and choose Install app or Add to Home screen from the menu.</p>
+        </details>
+      </section>
+
+      <div class="calculator" id="calculator">
+        <section class="card entry" aria-labelledby="entry-title">
+          <h2 id="entry-title" data-icon="bowl">Add a food</h2>
+          <p class="hint" id="weighing-note">A rough portion is fine. Pick the option closest to what you had.</p>
+          <form id="food-form">
+            <div class="food-quick-search">
+              <label for="quick-food">Find a food<input autocomplete="off" enterkeyhint="search" type="search" id="quick-food" placeholder="Try ogi, okro or agbalumo" aria-describedby="quick-food-count"></label>
+              <p id="quick-food-count" class="hint" role="status"></p>
+              <div id="quick-food-results"></div>
+            </div>
+            <div class="fields">
+              <label class="food-field" for="food">
+                Food
+                <select id="food" name="food" required aria-describedby="selected-preparation">
+                  <option value="" disabled selected>Choose a food</option>
+                </select>
+              </label>
+              <label for="measure">How much?<select id="measure" name="measure" aria-describedby="portion-hint"><option value="grams">Grams</option></select></label>
+              <label class="portion-field" for="grams" id="amountField"><span id="amount-label">Amount (g)</span><input id="grams" name="grams" type="number" inputmode="decimal" value="100" min="0" step="any" required></label>
+              <label for="egg-size" id="egg-field" hidden>Egg size<select id="egg-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large" selected>Large</option><option value="extraLarge">Extra large</option><option value="jumbo">Jumbo</option></select></label>
+              <label for="batch-ladles" id="ladle-field" hidden>Ladles in the whole pot (if known)<input id="batch-ladles" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 8"></label>
+              <div id="tuber-field" hidden>
+                <label for="tuber-weight">Estimated edible cooked weight of the whole tuber (g)<input id="tuber-weight" type="number" inputmode="decimal" min="0" step="any" placeholder="No standard weight"></label>
+                <label for="tuber-fraction">Fraction you ate<select id="tuber-fraction"><option value="0.25">¼ tuber</option><option value="0.5">½ tuber</option><option value="0.75">¾ tuber</option><option value="1">Whole tuber</option></select></label>
+                <svg viewBox="0 0 240 64" width="240" height="64" role="img" aria-label="Illustration of a yam tuber divided into four equal shares, not to scale"><rect x="8" y="12" width="224" height="40" rx="20" fill="#d6ad77"/><path d="M64 12v40M120 12v40M176 12v40" stroke="#573a20" stroke-width="2" stroke-dasharray="4 4"/><path id="tuber-highlight" d="M26 32h28" stroke="#14643f" stroke-linecap="round" stroke-width="8"/></svg>
+              </div>
+              <button class="button primary" id="add-food" type="submit"><span aria-hidden="true">+</span> Add food</button>
+            </div>
+            <p class="hint selected-preparation" id="selected-preparation" hidden></p>
+            <details class="portion-details" id="portion-hint" hidden><summary>About this estimate</summary><p class="hint"><span id="portion-assumption"></span> <a id="portion-source" hidden>Portion source</a></p>
+            <p class="hint" id="portion-estimate"></p></details>
+            <p class="error" id="portion-error" role="alert" hidden></p>
+          </form>
+
+          <details id="recipe-editor" class="recipe-editor" hidden>
+            <summary>View or adjust recipe</summary>
+            <p class="hint" id="recipe-weighing">The suggested recipe is enough for a quick check. Change the ingredients or finished weight if you have a better idea of what went into your pot.</p>
+            <div class="recipe-ingredients" id="recipe-ingredients"></div>
+            <div class="recipe-yield">
+              <label for="cooked-weight">Cooked batch weight (g)
+                <input id="cooked-weight" type="number" min="0" step="any" inputmode="decimal" required aria-describedby="recipe-weighing">
+              </label>
+              <button class="button example" id="reset-recipe" type="button">Reset recipe</button>
+            </div>
+            <p id="recipe-error" class="error" hidden>Enter zero or more for each ingredient, leave at least one above zero, and enter a positive cooked batch weight.</p>
+            <div id="recipe-preview" class="recipe-preview"></div>
+            <p class="hint">A ladle with more meat, fish or oil may differ from the average ladle in the pot.</p>
+          </details>
+          <noscript><p class="error">Enable JavaScript to use the calculator.</p></noscript>
+        </section>
+
+        <section class="totals" aria-labelledby="totals-title" tabindex="-1">
+          <div class="totals-heading">
+            <h2 id="totals-title" data-icon="chart">Meal totals</h2>
+            <p id="meal-weight">0 g total</p>
+          </div>
+          <dl class="nutrients" id="meal-nutrients"></dl>
+          <p id="totals-note">Available carbs exclude fibre.</p>
+          <p class="reference-brief">For adults. A meal contributes to a daily reference; it does not need to meet the whole day’s amount.</p>
+          <button class="button save-day" id="save-meal" type="button" disabled>Log this meal today</button>
+        </section>
+
+        <section class="card items" aria-labelledby="items-title">
+          <div class="items-heading">
+            <div>
+              <h2 id="items-title" data-icon="plate">Your meal</h2>
+              <p class="hint" id="item-count">0 portions added</p>
+            </div>
+            <button class="button clear" id="clear-meal" type="button" hidden>Clear meal</button>
+          </div>
+          <div id="empty-state">
+            <p>Add a food to start, or try the boiled yam and egg example.</p>
+            <button class="button example" id="example-meal" type="button">Load example meal</button>
+          </div>
+          <ul id="meal-items" aria-label="Meal items" hidden></ul>
+          <template id="meal-item-template">
+            <li class="meal-item">
+              <div class="item-name">
+                <strong data-food-name></strong>
+                <span data-food-preparation></span>
+              </div>
+              <div class="item-controls">
+                <div class="item-amount">
+                  <input type="number" inputmode="decimal" min="0" step="any" required>
+                  <span aria-hidden="true">g</span>
+                </div>
+                <button class="button remove" type="button"><span aria-hidden="true">×</span></button>
+                <span class="error" data-amount-error hidden>Enter a positive amount in grams.</span>
+              </div>
+            </li>
+          </template>
+        </section>
+      </div>
+
+      <section class="card daily" id="daily-card" aria-labelledby="daily-title" hidden>
+        <h2 id="daily-title" data-icon="sun" tabindex="-1">Today’s food total</h2>
+        <p class="hint" id="daily-note"></p>
+        <label class="check-row"><input type="checkbox" id="complete-day"> I’ve logged everything I ate and drank today</label>
+        <p class="daily-reference">Compared with general adult daily references, not personal targets. Sodium has a daily limit. <a href="#food-data">About these references</a></p>
+        <dl class="nutrients" id="day-nutrients"></dl>
+        <button class="button example" type="button" id="undo-meal">Undo last saved meal</button>
+        <a class="history-link" href="#food-history">View food history</a>
+      </section>
+      <section class="card food-history" id="food-history" aria-labelledby="history-title">
+        <h2 id="history-title" data-icon="history" tabindex="-1">Food history</h2>
+        <p class="hint">Only meals you choose to log appear here. They stay in this browser and don’t sync.</p>
+        <p id="history-empty">No meals logged yet.</p>
+        <div id="history-days"></div>
+        <button class="button example" type="button" id="clear-history" hidden>Clear food history</button>
+      </section>
+      <dialog id="nutrient-dialog" aria-labelledby="nutrient-title"><div class="dialog-inner"><h2 id="nutrient-title"></h2><div id="nutrient-details"></div><form method="dialog"><button class="button example">Close</button></form></div></dialog>
+      <section class="fitpadi" id="fitpadi-guide" aria-labelledby="fitpadi-title">
+        <header class="guide-heading">
+          <p class="guide-brand">FitPadi</p>
+          <h2 id="fitpadi-title" data-icon="flame">How cooking changes your food</h2>
+          <p>Actual values may vary by ingredient and preparation. Use these examples to see what moves the numbers and how to get more from the foods you already eat.</p>
+        </header>
+
+        <div class="guide-layout">
+          <article class="card guide-card">
+            <h3>How much difference can frying make?</h3>
+            <p>Compare two FAO reference entries per 100 g of edible egg.</p>
+            <div class="egg-compare" id="egg-comparison"></div>
+            <p>Oil retained in the food adds fat and energy. Moisture loss can also concentrate nutrients per 100 g. Your fried egg can differ depending on the oil used and how much stays in the pan.</p>
+          </article>
+
+          <article class="card guide-card">
+            <h3>Cooking choices for everyday meals</h3>
+            <dl class="method-list">
+              <div>
+                <dt>Steam or simmer greens briefly</dt>
+                <dd>Some vitamin C and folate can be lost with prolonged heat or leach into water. Use a shorter cooking time for greens and eat the cooking liquid when it’s part of your soup.</dd>
+              </div>
+              <div>
+                <dt>Boil, steam or grill when you want less added oil</dt>
+                <dd>Boiled yam, steamed moi moi and grilled fish give you options. A lighter pour also works when you pan-fry or sauté. Deep-frying more often can increase the fat and energy you eat.</dd>
+              </div>
+              <div>
+                <dt>Keep the flavour without making it complicated</dt>
+                <dd>In egusi and ogbono, the seeds already contribute fat. Start with a little palm oil and add more if the dish needs it. Taste before adding more salt or stock cubes. Cook eggs, fish and meat thoroughly.</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+
+        <details class="card guide-card nutrient-guide">
+          <summary>Nutrients and how to make use of them</summary>
+          <dl class="method-list terms-list">
+            <div>
+              <dt>Protein</dt>
+              <dd>Your body uses it to build and repair tissue. Pair a starch such as eba or yam with beans, eggs, fish or meat.</dd>
+            </div>
+            <div>
+              <dt>Available carbohydrate</dt>
+              <dd>Carbohydrate the body can use for energy. Rice, yam, plantain and garri are examples. Add a protein food and vegetables for a more varied plate.</dd>
+            </div>
+            <div>
+              <dt>Fibre</dt>
+              <dd>Parts of plant foods that resist digestion. Beans, okra and wholemeal bread are practical choices for adding fibre.</dd>
+            </div>
+            <div>
+              <dt>Fat and carotenoids</dt>
+              <dd>Fat helps absorb carotenoids, including some that the body converts to vitamin A. Pair orange-fleshed sweet potato or leafy greens with avocado, groundnuts or a small amount of cooking oil.</dd>
+            </div>
+            <div>
+              <dt>Iron and vitamin C</dt>
+              <dd>Iron helps carry oxygen in the blood. Vitamin C helps your body absorb iron from plant foods. Try beans with fresh peppers or have an orange with the meal.</dd>
+            </div>
+            <div>
+              <dt>Calcium</dt>
+              <dd>Supports bones and teeth. Plain yoghurt, milk and canned sardines with their edible bones are food options.</dd>
+            </div>
+          </dl>
+        </details>
+
+        <div class="guide-sources" aria-label="FitPadi reading sources">
+          <a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet">WHO healthy diet</a>
+          <a href="https://www.who.int/activities/promoting-safe-food-handling/five-key-to-safer-food/">WHO food safety</a>
+          <a href="https://pubmed.ncbi.nlm.nih.gov/36299246/">Cooking and nutrient retention</a>
+          <a href="https://ods.od.nih.gov/factsheets/Iron-HealthProfessional/">NIH iron</a>
+          <a href="https://ods.od.nih.gov/factsheets/Calcium-HealthProfessional/">NIH calcium</a>
+          <a href="https://pubmed.ncbi.nlm.nih.gov/34897461/">Fat and carotenoid absorption</a>
+        </div>
+      </section>
+
+      <section class="food-glossary" id="food-glossary" aria-labelledby="glossary-title">
+        <header class="guide-heading">
+          <h2 id="glossary-title" data-icon="book">Food glossary</h2>
+          <p>See what each food contributes, what can happen when you get too little of a nutrient over time, and one everyday way to use it. Open Nutrition details for the numbers.</p>
+        </header>
+        <div class="card glossary-card">
+          <label for="glossary-search">Find a food
+            <input id="glossary-search" type="search" placeholder="Try egusi, beans or plantain" autocomplete="off">
+          </label>
+          <p id="glossary-count" class="hint" role="status"></p>
+          <div id="glossary-groups"></div>
+        </div>
+      </section>
+
+      <footer id="food-data" class="food-data">
+        <p>Reference values use edible weight. Mixed-dish estimates divide the nutrients in the listed ingredients by the finished batch weight. Cooking losses, fat left behind and uneven portions may change the result.</p>
+        <p>Soup estimates describe the listed versions. Swallows and sides are separate calculator entries. Salt, seasoning and oil not entered are not counted. Some food-table values are modelled; traces without a numeric amount and missing values are marked incomplete.</p>
+        <p>Food composition source: FAO/INFOODS, Food Composition Table for Western Africa (2019), © FAO 2020. Adapted composition data: <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/igo/">CC BY-NC-SA 3.0 IGO</a>. This free educational tool is not endorsed by FAO.</p>
+        <p>General adult education only, not a diagnosis, treatment or individual target. Use Nigeria’s food-based guidance for meal variety; the percent figures use general FAO/WHO references or illustrative benchmarks, not Nigerian individual targets.</p>
+        <a href="https://www.fao.org/nutrition/education/food-dietary-guidelines/regions/countries/Nigeria/en">Nigeria’s food-based dietary guidelines</a>
+        <a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet">WHO healthy diet guidance</a>
+        <a href="https://www.fao.org/fao-who-codexalimentarius/sh-proxy/en/?lnk=1&amp;url=https%253A%252F%252Fworkspace.fao.org%252Fsites%252Fcodex%252FStandards%252FCXG+2-1985%252FCXG_002e.pdf">FAO/WHO Codex adult reference values</a>
+        <a href="https://www.fao.org/food-composition/tables-and-databases/detail/food-composition-tables/en">FAO/INFOODS Food Composition Table for Western Africa</a>
+        <a href="https://www.fao.org/4/y4705e/y4705e23.htm">FAO recipe calculation method</a>
+      </footer>
+    </main>
+    <p id="status" class="sr-only" role="status"></p>
+  </div>
+</body>
+</html>
